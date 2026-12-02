@@ -1,11 +1,12 @@
 import { useRef } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
-import { number, plural } from '../data/format';
+import { number, plural, portalHref } from '../data/format';
 import { joinsFor } from '../data/queries';
 import type { Column, Join } from '../data/types';
 import { columnPath } from '../paths';
 import Examples from './Examples';
+import ExternalLink from './ExternalLink';
 import Pagination from './Pagination';
 import ReportButton from './ReportButton';
 import ScoreButton from './ScoreButton';
@@ -100,16 +101,21 @@ function JoinRow({ column, join }: { column: Column; join: Join }) {
       <ScoreButton join={join} />
       <ReportButton column={column} other={other} />
       <div className="min-w-0 max-sm:pr-8">
-        <Link to={columnPath(other)} className="wrap-anywhere">
-          <span className="text-fg">{other.dataset.title}</span>
+        <div className="wrap-anywhere">
+          <span>{other.dataset.title}</span>
           <span aria-hidden="true" className="px-1.5 text-dim">
             ›
           </span>
-          <span className="font-semibold">{other.name}</span>
-        </Link>
-        <span className="mt-0.5 block text-sm wrap-anywhere text-dim">
-          {other.resource}
-        </span>
+          <Link to={columnPath(other)} className="font-semibold">
+            {other.name}
+          </Link>
+        </div>
+        <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm wrap-anywhere text-dim">
+          <span>{other.resource}</span>
+          <ExternalLink href={portalHref(other.dataset.name)} className="pill-btn">
+            GET DATASET <span aria-hidden="true">↗</span>
+          </ExternalLink>
+        </div>
         <Examples values={other.samples.slice(0, 3)} />
       </div>
     </li>
