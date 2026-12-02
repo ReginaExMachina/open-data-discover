@@ -5,8 +5,7 @@ import { portalHref } from '../data/format';
 import type { Dataset } from '../data/types';
 import { useData } from '../data/useData';
 import { columnPath } from '../paths';
-
-const ALL = 'All';
+import MultiSelect from './MultiSelect';
 
 const sortedUnique = (values: string[]) =>
   [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
@@ -14,9 +13,9 @@ const sortedUnique = (values: string[]) =>
 /** Browse datasets by publisher, topic or civic issue; a dataset's title opens its details. */
 export default function ExploreDatasets() {
   const { datasets } = useData();
-  const [selectedPublisher, setSelectedPublisher] = useState(ALL);
-  const [selectedTopic, setSelectedTopic] = useState(ALL);
-  const [selectedCivicIssue, setSelectedCivicIssue] = useState(ALL);
+  const [selectedPublishers, setSelectedPublishers] = useState<string[]>([]);
+  const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
+  const [selectedCivicIssues, setSelectedCivicIssues] = useState<string[]>([]);
   const [activeModalDataset, setActiveModalDataset] = useState<Dataset | null>(null);
 
   useEffect(() => {
@@ -27,20 +26,26 @@ export default function ExploreDatasets() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const uniquePublishers = sortedUnique(datasets.map(ds => ds.publisher));
-  const publishers = [ALL, ...uniquePublishers];
-  const topics = [ALL, ...sortedUnique(datasets.flatMap(ds => ds.topics))];
-  const civicIssues = [ALL, ...sortedUnique(datasets.flatMap(ds => ds.civicIssues))];
+  const publishers = sortedUnique(datasets.map(ds => ds.publisher));
+  const topics = sortedUnique(datasets.flatMap(ds => ds.topics));
+  const civicIssues = sortedUnique(datasets.flatMap(ds => ds.civicIssues));
 
-  const filteredDatasets = datasets.filter(ds => {
-    if (selectedPublisher !== ALL && ds.publisher !== selectedPublisher) return false;
-    if (selectedTopic !== ALL && !ds.topics.includes(selectedTopic)) return false;
-    if (selectedCivicIssue !== ALL && !ds.civicIssues.includes(selectedCivicIssue)) return false;
-    return true;
-  });
+  // Within a filter a dataset needs any picked value; across filters, all of them.
+  const matchesAny = (picked: string[], values: string[]) =>
+    picked.length === 0 || values.some(v => picked.includes(v));
+
+  const filteredDatasets = datasets.filter(
+    ds =>
+      matchesAny(selectedPublishers, [ds.publisher]) &&
+      matchesAny(selectedTopics, ds.topics) &&
+      matchesAny(selectedCivicIssues, ds.civicIssues),
+  );
+
+  const toggle = (picked: string[], value: string) =>
+    picked.includes(value) ? picked.filter(v => v !== value) : [...picked, value];
 
   const badgeIndex = (publisher: string) => {
-    const i = uniquePublishers.indexOf(publisher);
+    const i = publishers.indexOf(publisher);
     return i >= 0 ? i % 5 : 0;
   };
 
@@ -55,58 +60,29 @@ export default function ExploreDatasets() {
           Browse City of Toronto datasets by publisher, topic, or civic issue.
         </p>
 
-        {/* Dropdown Filters Grid */}
+        {/* Multi-select Filters Grid */}
         <div className="filter-grid">
-          <div>
-            <label className="filter-label">
-              PUBLISHER
-            </label>
-            <select
-              value={selectedPublisher}
-              onChange={(e) => setSelectedPublisher(e.target.value)}
-              className="filter-select"
-            >
-              {publishers.map((pub) => (
-                <option key={pub} value={pub}>
-                  {pub === ALL ? 'All Publishers' : pub}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="filter-label">
-              TOPIC
-            </label>
-            <select
-              value={selectedTopic}
-              onChange={(e) => setSelectedTopic(e.target.value)}
-              className="filter-select"
-            >
-              {topics.map((top) => (
-                <option key={top} value={top}>
-                  {top === ALL ? 'All Topics' : top}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="filter-label">
-              CIVIC ISSUE
-            </label>
-            <select
-              value={selectedCivicIssue}
-              onChange={(e) => setSelectedCivicIssue(e.target.value)}
-              className="filter-select"
-            >
-              {civicIssues.map((issue) => (
-                <option key={issue} value={issue}>
-                  {issue === ALL ? 'All Civic Issues' : issue}
-                </option>
-              ))}
-            </select>
-          </div>
+          <MultiSelect
+            label="Publisher"
+            options={publishers}
+            selected={selectedPublishers}
+            onChange={setSelectedPublishers}
+            placeholder="All publishers"
+          />
+          <MultiSelect
+            label="Topic"
+            options={topics}
+            selected={selectedTopics}
+            onChange={setSelectedTopics}
+            placeholder="All topics"
+          />
+          <MultiSelect
+            label="Civic issue"
+            options={civicIssues}
+            selected={selectedCivicIssues}
+            onChange={setSelectedCivicIssues}
+            placeholder="All civic issues"
+          />
         </div>
 
         {/* Dataset Cards Grid */}
@@ -133,10 +109,15 @@ export default function ExploreDatasets() {
                   {ds.publisher && (
                     <button
                       type="button"
-                      onClick={() => setSelectedPublisher(ds.publisher)}
+                      onClick={() => setSelectedPublishers(p => toggle(p, ds.publisher))}
+                      aria-pressed={selectedPublishers.includes(ds.publisher)}
                       data-publisher-index={badgeIndex(ds.publisher)}
                       className="publisher-badge cursor-pointer hover:opacity-80 transition-opacity focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
-                      title={`Filter by ${ds.publisher}`}
+                      title={
+                        selectedPublishers.includes(ds.publisher)
+                          ? `Stop filtering by ${ds.publisher}`
+                          : `Filter by ${ds.publisher}`
+                      }
                     >
                       {ds.publisher}
                     </button>
@@ -145,9 +126,14 @@ export default function ExploreDatasets() {
                     <button
                       key={topic}
                       type="button"
-                      onClick={() => setSelectedTopic(topic)}
+                      onClick={() => setSelectedTopics(t => toggle(t, topic))}
+                      aria-pressed={selectedTopics.includes(topic)}
                       className="publisher-badge cursor-pointer hover:opacity-80 transition-opacity focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
-                      title={`Filter by ${topic}`}
+                      title={
+                        selectedTopics.includes(topic)
+                          ? `Stop filtering by ${topic}`
+                          : `Filter by ${topic}`
+                      }
                     >
                       {topic}
                     </button>
