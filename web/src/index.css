@@ -234,14 +234,20 @@
     margin-bottom: 0.375rem;
   }
 
-  .filter-select {
+.filter-select {
     width: 100%;
+    height: 2.4rem;
     border-radius: 0.375rem;
     border: 1px solid var(--line);
     background-color: var(--surface);
-    padding: 0.5rem 0.75rem;
+    padding: 0.3rem 0.65rem;
     font-size: 0.875rem;
+    color: var(--dim);
+  }
+
+  .filter-select option {
     color: var(--text);
+    background-color: var(--surface);
   }
 
   .filter-select:focus {
@@ -528,3 +534,41 @@
     text-decoration: underline;
   }
 }
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    margin-bottom: 2rem;
+  }
+
+  @media (min-width: 768px) {
+    .filter-grid {
+      grid-template-columns: minmax(9.5rem, 0.75fr) repeat(3, minmax(0, 1fr)) auto;
+      align-items: end;
+    }
+  }
+
+  .filter-reset-btn {
+    height: 2.4rem;
+    border-radius: 0.375rem;
+    border: 1px solid var(--line);
+    background-color: var(--surface);
+    padding: 0 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--dim);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .filter-reset-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .filter-reset-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }

@@ -7,6 +7,8 @@ import { useData } from '../data/useData';
 import { columnPath } from '../paths';
 import MultiSelect from './MultiSelect';
 
+type SortOption = 'dataset' | 'publisher' | 'topics' | 'civicIssues';
+
 const sortedUnique = (values: string[]) =>
   [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
@@ -16,6 +18,7 @@ export default function ExploreDatasets() {
   const [selectedPublishers, setSelectedPublishers] = useState<string[]>([]);
   const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
   const [selectedCivicIssues, setSelectedCivicIssues] = useState<string[]>([]);
+  const [sortBy, setSortBy] = useState<SortOption>('dataset');
   const [activeModalDataset, setActiveModalDataset] = useState<Dataset | null>(null);
 
   useEffect(() => {
@@ -41,6 +44,41 @@ export default function ExploreDatasets() {
       matchesAny(selectedCivicIssues, ds.civicIssues),
   );
 
+  const sortedDatasets = [...filteredDatasets].sort((a, b) => {
+    if (sortBy === 'publisher') {
+      const byPublisher = (a.publisher || '').localeCompare(b.publisher || '');
+      if (byPublisher !== 0) return byPublisher;
+    } else if (sortBy === 'topics') {
+      const firstTopicA = [...a.topics].sort((x, y) => x.localeCompare(y))[0] ?? '';
+      const firstTopicB = [...b.topics].sort((x, y) => x.localeCompare(y))[0] ?? '';
+      if (!firstTopicA && firstTopicB) return 1;
+      if (firstTopicA && !firstTopicB) return -1;
+      const byTopic = firstTopicA.localeCompare(firstTopicB);
+      if (byTopic !== 0) return byTopic;
+    } else if (sortBy === 'civicIssues') {
+      const firstIssueA = [...a.civicIssues].sort((x, y) => x.localeCompare(y))[0] ?? '';
+      const firstIssueB = [...b.civicIssues].sort((x, y) => x.localeCompare(y))[0] ?? '';
+      if (!firstIssueA && firstIssueB) return 1;
+      if (firstIssueA && !firstIssueB) return -1;
+      const byIssue = firstIssueA.localeCompare(firstIssueB);
+      if (byIssue !== 0) return byIssue;
+    }
+    return a.title.localeCompare(b.title);
+  });
+
+  const hasActiveControls =
+    selectedPublishers.length > 0 ||
+    selectedTopics.length > 0 ||
+    selectedCivicIssues.length > 0 ||
+    sortBy !== 'dataset';
+
+  const handleClearAll = () => {
+    setSelectedPublishers([]);
+    setSelectedTopics([]);
+    setSelectedCivicIssues([]);
+    setSortBy('dataset');
+  };
+
   const toggle = (picked: string[], value: string) =>
     picked.includes(value) ? picked.filter(v => v !== value) : [...picked, value];
 
@@ -60,8 +98,23 @@ export default function ExploreDatasets() {
           Browse City of Toronto datasets by publisher, topic, or civic issue.
         </p>
 
-        {/* Multi-select Filters Grid */}
         <div className="filter-grid">
+          <div>
+            <label htmlFor="explore-sort-by" className="filter-label">
+              Sort by
+            </label>
+            <select
+              id="explore-sort-by"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              className="filter-select"
+            >
+              <option value="dataset">Dataset (A–Z)</option>
+              <option value="publisher">Publisher (A–Z)</option>
+              <option value="topics">Topics (A–Z)</option>
+              <option value="civicIssues">Civic issues (A–Z)</option>
+            </select>
+          </div>
           <MultiSelect
             label="Publisher"
             options={publishers}
@@ -83,11 +136,19 @@ export default function ExploreDatasets() {
             onChange={setSelectedCivicIssues}
             placeholder="All civic issues"
           />
+          <button
+            type="button"
+            onClick={handleClearAll}
+            disabled={!hasActiveControls}
+            className="filter-reset-btn"
+          >
+            Clear all
+          </button>
         </div>
 
         {/* Dataset Cards Grid */}
         <div className="dataset-cards-grid">
-          {filteredDatasets.map((ds) => (
+          {sortedDatasets.map((ds) => (
             <div
               key={ds.name}
               className="dataset-card-item"
